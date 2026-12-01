@@ -68,7 +68,7 @@ Pipeline **2** com os mesmos parâmetros do Cenário 2.
 | criar 1 pedido na loja | histórico com N+1 | ✅ [run 45876148765](https://github.com/Gordoy22/kubeshop-infra/actions/runs/45876148765) (`smoke-test`): `POST /api/orders -> 201` pedido `…7a518d54`; histórico passou a ter 2 pedidos |
 | `list-backups` | tabela com a chave e `orders=N` | ✅ [run 45876254224](https://github.com/Gordoy22/kubeshop-infra/actions/runs/45876254224): `dev/kubeshop-dev-20261126T182734Z.archive.gz` · 1 pedido · 492 B |
 | `restore` (`latest`, `RESTAURAR`) | `RESTORE_OK … pedidos_backup=N pedidos_depois=N` | ✅ [run 45876364892](https://github.com/Gordoy22/kubeshop-infra/actions/runs/45876364892): `RESTORE_OK … sha256=OK pedidos_antes=2 pedidos_backup=1 pedidos_depois=1`. Na loja sobrou só o pedido `…11ed462`. |
-| backup automático | `logs service=backup` mostra a execução diária do timer (no dia seguinte) | ⏳ timer ativo (próxima execução às 03:00 UTC). Conferir com `logs service=backup` no dia 27/11. |
+| backup automático | `logs service=backup` mostra a execução diária do timer (no dia seguinte) | ✅ [run 46698906859](https://github.com/Gordoy22/kubeshop-infra/actions/runs/46698906859) (journal do timer) + [run 46698734871](https://github.com/Gordoy22/kubeshop-infra/actions/runs/46698734871) (S3): execuções automáticas diárias em 27/11, 28/11, 29/11, 30/11 e 01/12 por volta das 03:01 UTC, todas com `BACKUP_OK` e cerca de 3 s de duração |
 | `logs` | logs JSON da API e do MongoDB sem credenciais | ✅ [run 45881431019](https://github.com/Gordoy22/kubeshop-infra/actions/runs/45881431019): logs do frontend, da API (uma linha JSON por requisição, com requestId/rota/status) e do MongoDB; busca por senhas/URIs com credenciais no log: 0 ocorrências |
 
 ### Desativação
