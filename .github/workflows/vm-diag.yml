@@ -1,0 +1,59 @@
+# =============================================================================
+# 8b · DIAGNÓSTICO DAS VMs: estado, status checks e log de boot (console da EC2)
+# Somente leitura, exceto a ação opcional "reboot", que reinicia a VM escolhida.
+# =============================================================================
+name: "8b · Diagnóstico - Estado e log de boot das VMs"
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [dev, homolog, prod]
+        default: dev
+      vm:
+        description: "VM a inspecionar"
+        type: choice
+        options: [db, app]
+        default: db
+      action:
+        description: "inspect = só ler | reboot = reiniciar a VM pela AWS"
+        type: choice
+        options: [inspect, reboot]
+        default: inspect
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+      NAME: kubeshop-${{ inputs.environment }}-${{ inputs.vm }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Estado e status checks
+        run: |
+          ID="$(aws ec2 describe-instances --filters "Name=tag:Name,Values=$NAME" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
+            --query 'Reservations[0].Instances[0].InstanceId' --output text)"
+          echo "INSTANCE_ID=$ID" >> "$GITHUB_ENV"
+          aws ec2 describe-instances --instance-ids "$ID" \
+            --query 'Reservations[0].Instances[0].{Nome:Tags[?Key==`Name`]|[0].Value,Estado:State.Name,Tipo:InstanceType,IP:PrivateIpAddress,Inicio:LaunchTime}' --output table
+          aws ec2 describe-instance-status --instance-ids "$ID" --include-all-instances \
+            --query 'InstanceStatuses[0].{Instancia:InstanceStatus.Status,Sistema:SystemStatus.Status,Detalhe:InstanceStatus.Details[0].Status}' --output table
+      - name: Reiniciar VM (somente se action=reboot)
+        if: inputs.action == 'reboot'
+        run: |
+          aws ec2 reboot-instances --instance-ids "$INSTANCE_ID"
+          echo "Reinício solicitado para $NAME ($INSTANCE_ID)."
+      - name: Log de boot (últimas linhas do console serial)
+        if: inputs.action == 'inspect'
+        run: |
+          aws ec2 get-console-output --instance-id "$INSTANCE_ID" --latest --output text --query Output \
+            | tail -n 80 || echo "Log de console ainda não disponível."
