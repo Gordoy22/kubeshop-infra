@@ -17,9 +17,9 @@ on:
         options: [db, app]
         default: db
       action:
-        description: "inspect = só ler | reboot = reiniciar a VM pela AWS"
+        description: "inspect = só ler | start = ligar a VM parada | reboot = reiniciar"
         type: choice
-        options: [inspect, reboot]
+        options: [inspect, start, reboot]
         default: inspect
 
 permissions:
@@ -57,3 +57,10 @@ jobs:
         run: |
           aws ec2 get-console-output --instance-id "$INSTANCE_ID" --latest --output text --query Output \
             | tail -n 80 || echo "Log de console ainda não disponível."
+      - name: Ligar VM parada (somente se action=start)
+        if: inputs.action == 'start'
+        run: |
+          aws ec2 start-instances --instance-ids "$INSTANCE_ID" --query 'StartingInstances[0].CurrentState.Name' --output text
+          aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+          echo "$NAME ($INSTANCE_ID) em execução."
+          aws ec2 wait instance-status-ok --instance-ids "$INSTANCE_ID" && echo "Status checks OK."
